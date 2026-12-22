@@ -30,7 +30,7 @@ subjects:
     namespace: lab12
 ---
 # LAB12: Deployment + Service + HPA, with read-only Kubernetes API access.
-# Step 5: replace PAKEISKITE_ACR and VARDAS_PAVARDE.
+# Step 5: replace acrlab124cb6czvc5rxme and Artūras Serapinas.
 # Step 6: change APP_TITLE and APP_COLOR only.
 # Step 9: change the image tag from v1 to v2 after building and importing v2.
 apiVersion: apps/v1
@@ -52,13 +52,13 @@ spec:
       automountServiceAccountToken: true
       containers:
         - name: lab12-web
-          image: PAKEISKITE_ACR.azurecr.io/lab12-web:v1
+          image: acrlab124cb6czvc5rxme.azurecr.io/lab12-web:v1
           imagePullPolicy: Always
           ports:
             - containerPort: 8080
           env:
             - name: APP_OWNER
-              value: "VARDAS_PAVARDE"
+              value: "Artūras Serapinas"
             - name: APP_TITLE
               value: "Mano AKS laboratorija"
             - name: APP_COLOR

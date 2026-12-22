@@ -10,7 +10,7 @@ const PORT = Number(process.env.PORT || 8080);
 
 // Runtime configuration: edit APP_OWNER, APP_TITLE and APP_COLOR in
 // app.yaml (kubectl) or Helm values. Do not edit these fallback values.
-const OWNER = process.env.APP_OWNER || 'VARDAS_PAVARDE';
+const OWNER = process.env.APP_OWNER || 'Artūras Serapinas';
 const TITLE = process.env.APP_TITLE || 'Mano AKS laboratorija';
 // STUDENT: edit only this text before building v1, then change it again for v2.
 const IMAGE_MESSAGE = 'Mano pirmoji konteinerizuota aplikacija.';

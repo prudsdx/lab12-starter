@@ -1,11 +1,11 @@
-# Step 11.1: replace PAKEISKITE_ACR and VARDAS_PAVARDE once.
+# Step 11.1: replace acrlab124cb6czvc5rxme and Artūras Serapinas once.
 # Both DEV and PROD inherit the v2 image and author.
 image:
-  repository: PAKEISKITE_ACR.azurecr.io/lab12-web
+  repository: acrlab124cb6czvc5rxme.azurecr.io/lab12-web
   tag: v2
 
 app:
-  owner: VARDAS_PAVARDE
+  owner: Artūras Serapinas
   title: LAB12
   color: "#2563eb"
 
