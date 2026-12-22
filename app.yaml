@@ -60,9 +60,9 @@ spec:
             - name: APP_OWNER
               value: "Artūras Serapinas"
             - name: APP_TITLE
-              value: "Mano AKS laboratorija"
+              value: "Artūro AKS svetainė"
             - name: APP_COLOR
-              value: "#2563eb"
+              value: "#0f766e"
             - name: POD_NAME
               valueFrom:
                 fieldRef:
