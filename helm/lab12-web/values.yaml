@@ -1,0 +1,18 @@
+# Step 11.1: replace PAKEISKITE_ACR and VARDAS_PAVARDE once.
+# Both DEV and PROD inherit the v2 image and author.
+image:
+  repository: PAKEISKITE_ACR.azurecr.io/lab12-web
+  tag: v2
+
+app:
+  owner: VARDAS_PAVARDE
+  title: LAB12
+  color: "#2563eb"
+
+hpa:
+  minReplicas: 2
+  maxReplicas: 5
+  targetCpu: 50
+
+service:
+  type: LoadBalancer

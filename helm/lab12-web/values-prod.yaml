@@ -1,0 +1,5 @@
+# PROD inherits image, author, HPA and LoadBalancer from values.yaml.
+# No student edits are needed in this file.
+app:
+  title: LAB12 - Production
+  color: "#0f766e"

@@ -1,0 +1,12 @@
+# Step 11.2: change color to "#dc2626" and HPA limits to 2-3.
+# DEV inherits the v2 image and author from values.yaml.
+app:
+  title: LAB12 - Development
+  color: "#2563eb"
+
+hpa:
+  minReplicas: 1
+  maxReplicas: 2
+
+service:
+  type: ClusterIP
