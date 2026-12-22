@@ -52,7 +52,7 @@ spec:
       automountServiceAccountToken: true
       containers:
         - name: lab12-web
-          image: acrlab124cb6czvc5rxme.azurecr.io/lab12-web:v1
+          image: acrlab124cb6czvc5rxme.azurecr.io/lab12-web:v2
           imagePullPolicy: Always
           ports:
             - containerPort: 8080
@@ -62,7 +62,7 @@ spec:
             - name: APP_TITLE
               value: "Artūro AKS svetainė"
             - name: APP_COLOR
-              value: "#0f766e"
+              value: "#f59e0b"
             - name: POD_NAME
               valueFrom:
                 fieldRef:

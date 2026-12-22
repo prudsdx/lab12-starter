@@ -1,20 +1,22 @@
 'use strict';
 
-// LAB12 V1: application code and runtime configuration are separate.
-// V2 adds real Kubernetes Control Plane and kubelet version lookups.
+// LAB12: the image contains code; Kubernetes supplies configuration.
 const http = require('node:http');
+const https = require('node:https');
+const fs = require('node:fs/promises');
 const os = require('node:os');
+const path = require('node:path');
 const PORT = Number(process.env.PORT || 8080);
 
 // Runtime configuration: edit APP_OWNER, APP_TITLE and APP_COLOR in
 // app.yaml (kubectl) or Helm values. Do not edit these fallback values.
-const OWNER = process.env.APP_OWNER || 'Arturas Serapinas';
+const OWNER = process.env.APP_OWNER || 'Artūras Serapinas';
 const TITLE = process.env.APP_TITLE || 'Mano AKS laboratorija';
-// STUDENT: edit only this text before building v1.
-const IMAGE_MESSAGE = 'Artūro Serapino AKS aplikacija, V1';
+// STUDENT: edit only this text before building v1, then change it again for v2.
+const IMAGE_MESSAGE = 'Artūro Serapino AKS aplikacija, V2';
 const IMAGE_TAG = process.env.LAB_IMAGE_TAG || 'local'; // baked in by Dockerfile
-const requestedColor = process.env.APP_COLOR || '#2563eb';
-const COLOR = /^#[0-9a-fA-F]{6}$/.test(requestedColor) ? requestedColor : '#2563eb';
+const requestedColor = process.env.APP_COLOR || '#f59e0b';
+const COLOR = /^#[0-9a-fA-F]{6}$/.test(requestedColor) ? requestedColor : '#f59e0b';
 
 // Downward API: values belong to this particular Pod and Node.
 const POD_NAME = process.env.POD_NAME || os.hostname();
@@ -23,7 +25,78 @@ const NAMESPACE = process.env.POD_NAMESPACE || 'local';
 const NODE_NAME = process.env.NODE_NAME || 'Ne Kubernetes';
 let requestCount = 0;
 
-// Kubernetes API version display is introduced in V2.
+// Real Kubernetes versions, not manually entered environment variables.
+// The dedicated ServiceAccount can GET /version and GET nodes by name.
+// Read the rotating token again on every refresh; never expose credentials.
+const API_HOST = process.env.KUBERNETES_SERVICE_HOST;
+const API_PORT = Number(process.env.KUBERNETES_SERVICE_PORT_HTTPS || process.env.KUBERNETES_SERVICE_PORT || 443);
+const SA_DIR = '/var/run/secrets/kubernetes.io/serviceaccount';
+const initialStatus = API_HOST ? 'Tikrinama...' : 'Ne Kubernetes';
+let clusterInfo = { apiServerVersion: initialStatus, kubeletVersion: initialStatus };
+let refreshing = false;
+
+function kubeGet(apiPath, token, ca) {
+  return new Promise((resolve, reject) => {
+    const req = https.get({
+      hostname: API_HOST,
+      port: API_PORT,
+      path: apiPath,
+      ca,
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+      signal: AbortSignal.timeout(4000)
+    }, res => {
+      if (res.statusCode !== 200) {
+        res.resume();
+        reject(new Error(`HTTP ${res.statusCode}`));
+        return;
+      }
+      let body = '';
+      res.setEncoding('utf8');
+      res.on('data', chunk => {
+        body += chunk;
+        if (body.length > 1024 * 1024) req.destroy(new Error('Response too large'));
+      });
+      res.on('end', () => {
+        try { resolve(JSON.parse(body)); } catch (error) { reject(error); }
+      });
+      res.on('error', reject);
+    });
+    req.on('error', reject);
+  });
+}
+
+async function refreshClusterInfo() {
+  if (!API_HOST || refreshing) return;
+  refreshing = true;
+  try {
+    const [token, ca] = await Promise.all([
+      fs.readFile(path.join(SA_DIR, 'token'), 'utf8'),
+      fs.readFile(path.join(SA_DIR, 'ca.crt'))
+    ]);
+    // Fixed API paths: no public API proxy and no browser-controlled API calls.
+    const results = await Promise.allSettled([
+      kubeGet('/version', token.trim(), ca),
+      kubeGet(`/api/v1/nodes/${encodeURIComponent(NODE_NAME)}`, token.trim(), ca)
+    ]);
+    const unavailable = result => result.status === 'rejected' && /^HTTP [0-9]{3}$/.test(result.reason?.message)
+      ? `Nepasiekiama (${result.reason.message})` : 'Nepasiekiama';
+    clusterInfo = {
+      apiServerVersion: results[0].status === 'fulfilled' ? (results[0].value.gitVersion || 'Nežinoma') : unavailable(results[0]),
+      kubeletVersion: results[1].status === 'fulfilled' ? (results[1].value.status?.nodeInfo?.kubeletVersion || 'Nežinoma') : unavailable(results[1])
+    };
+  } catch {
+    clusterInfo = { apiServerVersion: 'Nepasiekiama', kubeletVersion: 'Nepasiekiama' };
+  } finally {
+    refreshing = false;
+  }
+}
+
+// A slow or unavailable API server must not break probes or application traffic.
+// Versions refresh independently of HTTP requests to this demo application.
+if (API_HOST) {
+  void refreshClusterInfo();
+  setInterval(refreshClusterInfo, 15000).unref();
+}
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, c => ({
@@ -38,6 +111,7 @@ function info() {
     imageTag: IMAGE_TAG, imageMessage: IMAGE_MESSAGE,
     namespace: NAMESPACE, podName: POD_NAME, podIp: POD_IP,
     nodeName: NODE_NAME,
+    apiServerVersion: clusterInfo.apiServerVersion, kubeletVersion: clusterInfo.kubeletVersion,
     requests: requestCount, serverTime: new Date().toISOString()
   };
 }
@@ -94,18 +168,26 @@ function page() {
   </header>
   <div class="message"><span class="source">IMAGE_MESSAGE · app.js</span><p id="imageMessage">${text('imageMessage')}</p></div>
   <div class="columns">
-    <section class="column" aria-label="Aplikacija">
+    <section class="column" aria-label="Aplikacija ir Kubernetes versijos">
       <h2>Aplikacija</h2>
       <dl>
         <dt>Docker Image</dt><dd id="imageTag" class="version">${text('imageTag')}</dd>
         ${field('Namespace', 'namespace')}
       </dl>
+      <h2>Kubernetes versijos</h2>
+      <dl>
+        ${field('Control Plane (API Server)', 'apiServerVersion')}
+        ${field('Node (kubelet)', 'kubeletVersion')}
+      </dl>
     </section>
     <section class="column" aria-label="Pod ir Node informacija">
-      <h2>Pod ir Node</h2>
+      <h2>Pod</h2>
       <dl>
         ${field('Pod vardas', 'podName')}
         ${field('Pod IP', 'podIp')}
+      </dl>
+      <h2>Node</h2>
+      <dl>
         ${field('Node vardas', 'nodeName')}
       </dl>
     </section>
@@ -129,7 +211,7 @@ async function refreshPod() {
     const r = await fetch('/api/info', {cache: 'no-store'});
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
-    for (const key of ['owner','title','imageTag','imageMessage','namespace','podName','podIp','nodeName','requests','serverTime']) {
+    for (const key of ['owner','title','imageTag','imageMessage','namespace','podName','podIp','nodeName','apiServerVersion','kubeletVersion','requests','serverTime']) {
       document.getElementById(key).textContent = d[key];
     }
     if (/^#[0-9a-fA-F]{6}$/.test(d.color)) document.documentElement.style.setProperty('--accent', d.color);
