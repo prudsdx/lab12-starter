@@ -8,10 +8,10 @@ const PORT = Number(process.env.PORT || 8080);
 
 // Runtime configuration: edit APP_OWNER, APP_TITLE and APP_COLOR in
 // app.yaml (kubectl) or Helm values. Do not edit these fallback values.
-const OWNER = process.env.APP_OWNER || 'VARDAS_PAVARDE';
+const OWNER = process.env.APP_OWNER || 'Arturas Serapinas';
 const TITLE = process.env.APP_TITLE || 'Mano AKS laboratorija';
 // STUDENT: edit only this text before building v1.
-const IMAGE_MESSAGE = 'Mano pirmoji AKS aplikacija.';
+const IMAGE_MESSAGE = 'Artūro Serapino AKS aplikacija, V1';
 const IMAGE_TAG = process.env.LAB_IMAGE_TAG || 'local'; // baked in by Dockerfile
 const requestedColor = process.env.APP_COLOR || '#2563eb';
 const COLOR = /^#[0-9a-fA-F]{6}$/.test(requestedColor) ? requestedColor : '#2563eb';
